@@ -1,0 +1,23 @@
+name: Saloon clock
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rename clock channel
+        env:
+          TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+        run: |
+          NOW=$(TZ=Etc/GMT+2 date +%H:%M)
+          NAME="🕒 Server Time ${NOW}"
+          CODE=$(curl -s -o resp.json -w "%{http_code}" -X PATCH \
+            -H "Authorization: Bot ${TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d "{\"name\":\"${NAME}\"}" \
+            "https://discord.com/api/v10/channels/${CHANNEL_ID}")
+          echo "HTTP ${CODE}"
+          if [ "$CODE" != "200" ]; then cat resp.json; exit 1; fi
